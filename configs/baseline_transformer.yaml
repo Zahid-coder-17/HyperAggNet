@@ -1,0 +1,21 @@
+model:
+  name: "transformer_encoder"
+  num_layers: 12
+  hidden_dim: 512
+  num_heads: 8
+  head_dim: 64
+  ffn_dim: 1365
+  norm: "rmsnorm"
+  activation: "swiglu"
+  pos_encoding: "rope"
+  dropout: 0.1
+  input_dim: 1280
+
+training:
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  batch_size: 32
+  epochs: 50
+  patience: 10
+  mixed_precision: true
+  gradient_clip: 1.0

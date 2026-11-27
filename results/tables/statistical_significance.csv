@@ -1,0 +1,4 @@
+Comparison,Wilcoxon_Statistic,p_value,Statistically_Significant_p05
+Full_HyperAggNet vs Original_AggNet,3550.0,0.001879625162178627,True
+Full_HyperAggNet vs Standard_Transformer,4562.0,0.2947552392190106,False
+Full_HyperAggNet vs GQA,3885.0,0.015248830250081315,True

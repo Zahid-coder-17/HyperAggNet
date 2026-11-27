@@ -1,0 +1,21 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*.class
+*.cache/
+.cache/
+
+# PyTorch checkpoints (large binaries - to be hosted on Hugging Face)
+*.pt
+*.pth
+*.ckpt
+results/checkpoints/
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/

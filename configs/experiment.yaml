@@ -1,0 +1,27 @@
+experiment:
+  name: "hyperaggnet_benchmark"
+  random_seeds: [42, 123, 999]
+  device: "cuda"
+  output_dir: "results"
+  save_checkpoints: true
+  save_figures: true
+  mixed_precision: true
+
+tasks:
+  ap_prediction:
+    enabled: true
+    metric_target: "mcc"
+    loss_weight: 1.0
+  apr_prediction:
+    enabled: true
+    metric_target: "sov"
+    loss_weight: 1.0
+
+data:
+  raw_dir: "hyperaggnet/data/raw"
+  processed_dir: "hyperaggnet/data/processed"
+  splits_dir: "hyperaggnet/data/splits"
+  ap_train_split: "hex1279.csv"
+  ap_test_split: "hex142.csv"
+  apr_dataset: "apr_proteins.csv"
+  similarity_threshold: 0.30

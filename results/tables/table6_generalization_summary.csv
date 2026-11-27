@@ -1,0 +1,5 @@
+Benchmark_Type,Metric,Full_HyperAggNet,Original_AggNet,Standard_Transformer,GQA
+Independent Test Set (Hex142),MCC,0.9592,0.9541,0.0418,0.0637
+Sequence Identity Split (<=30%),SOV Score,0.0058,0.25,0.0007,0.0096
+Residue-Level Generalization,Residue MCC,0.0203,-0.1316,-0.2051,-0.102
+Experimental Mutation Benchmark,Concordance Rate,44.4%,N/A (Peptide Only),11.1%,22.2%

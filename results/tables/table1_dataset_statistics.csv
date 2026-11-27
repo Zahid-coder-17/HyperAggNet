@@ -1,0 +1,5 @@
+Dataset,Task,Sequences,Positive_Amyloid,Negative_Soluble,Class_Ratio,Split_Method
+Hex1279 (Train),AP Peptide Classification,1279,504,775,39.4% Pos,Stratified Random Split
+Hex142 (Independent Test),AP Peptide Classification,142,51,91,35.9% Pos,Benchmark Test (0% Overlap)
+APR Benchmark Proteins,Residue & Region APR Profiling,10,8,2,Continuous Segments,Homology Split (Identity <= 30%)
+Experimental Mutations,Biophysical Concordance,9,5,4,Point Substitutions,Curated Literature Benchmark

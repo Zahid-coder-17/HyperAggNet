@@ -1,0 +1,9 @@
+Architecture,Total_Params_M,Trainable_Params_M,Attention_Params_M,Estimated_GFLOPs,Latency_ms,Throughput_Proteins_per_s,Throughput_Residues_per_s,Checkpoint_Size_MB
+Original_AggNet,0.68,0.68,0.0,0.008,1.19,13406.4,80438.4,2.6
+ESM2_MLP,1.45,1.45,0.0,0.017,1.06,15150.0,90900.2,5.52
+Standard_Transformer,19.8,19.8,11.14,0.238,8.58,1864.0,11184.3,75.55
+GQA,17.44,17.44,8.78,0.209,9.83,1627.3,9764.1,66.54
+HyperGQE_SeqOnly,49.6,49.6,40.74,0.595,13.61,1175.4,7052.2,189.28
+HyperAggNet_AAindex,49.88,49.88,41.01,0.599,13.04,1226.6,7359.3,190.32
+HyperAggNet_Structure,49.88,49.88,41.01,0.599,13.69,1168.9,7013.3,190.33
+Full_HyperAggNet,50.15,50.15,41.28,0.602,13.07,1224.2,7345.3,191.36

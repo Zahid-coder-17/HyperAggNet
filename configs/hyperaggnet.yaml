@@ -1,0 +1,35 @@
+model:
+  name: "hyperaggnet"
+  num_layers: 12
+  hidden_dim: 512
+  query_heads: 8
+  kv_heads: 2
+  head_dim: 64
+  num_experts: 4
+  correction_rank: 16
+  hyper_pooling: "attention"  # "mean" or "attention"
+  dynamic_scaling: true
+  alpha_init: 0.01
+  ffn_dim: 1365
+  ffn_type: "swiglu"
+  norm: "rmsnorm"
+  pos_encoding: "rope"
+  dropout: 0.1
+  input_dim: 1280
+
+  features:
+    use_sequence: true
+    use_aaindex: true
+    use_structure: true
+    aaindex_dim: 64
+    structure_dim: 16
+    fusion_type: "gated_residual"
+
+training:
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  batch_size: 32
+  epochs: 50
+  patience: 10
+  mixed_precision: true
+  gradient_clip: 1.0

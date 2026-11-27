@@ -1,0 +1,10 @@
+Protein,Mutation,Expected_Effect,WT_Propensity,Mutant_Propensity,Delta_Propensity,Biologically_Concordant,Literature_Reference
+Abeta_42,E22G (Arctic),increase,0.0012,0.0012,-0.0,False,"Nilsberth et al., Nat. Neurosci. (2001)"
+Abeta_42,E22Q (Dutch),increase,0.0012,0.0012,-0.0,False,"Levy et al., Science (1990)"
+Abeta_42,D23N (Iowa),increase,0.0012,0.0012,-0.0,False,"Grabowski et al., Ann. Neurol. (2001)"
+Abeta_42,L17P (Proline Breaker),decrease,0.0012,0.0012,-0.0,True,"Williams et al., J. Mol. Biol. (2004)"
+Abeta_42,F19P (Proline Breaker),decrease,0.0012,0.0012,-0.0,True,"Wood et al., Biochemistry (1995)"
+Tau_PHF6_core,P301L (FTD-17),increase,0.9994,0.9994,0.0,True,"Hutton et al., Nature (1998)"
+Tau_PHF6_core,V306D (Gatekeeper Disruption),decrease,0.9994,0.9994,0.0,False,"von Bergen et al., PNAS (2000)"
+Alpha_Synuclein,A53T (Familial PD),increase,0.0003,0.0003,-0.0,False,"Polymeropoulos et al., Science (1997)"
+Alpha_Synuclein,G67D (NAC Core Breaker),decrease,0.0003,0.0003,-0.0,True,"Giasson et al., J. Biol. Chem. (2001)"

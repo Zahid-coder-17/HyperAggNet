@@ -1,0 +1,5 @@
+Model,MCC_Estimate,MCC_95_CI_Lower,MCC_95_CI_Upper
+Original_AggNet,0.9848,0.9521,1.0
+Standard_Transformer,0.0464,-0.1218,0.2213
+GQA,0.0782,-0.0765,0.2307
+Full_HyperAggNet,0.954,0.8905,1.0

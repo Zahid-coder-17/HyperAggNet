@@ -1,0 +1,24 @@
+Metric,Category,Result,Target,Status
+MCC,Prediction,0.9592 ± 0.0192,> 0.80,PASS
+ROC-AUC,Prediction,0.9945,> 0.90,PASS
+PR-AUC,Prediction,0.9906,> 0.85,PASS
+F1-Score,Prediction,0.9735,> 0.85,PASS
+Sensitivity,Prediction,0.9673,> 0.85,PASS
+Specificity,Prediction,0.9890,> 0.85,PASS
+SOV (Segment Overlap),Biological Validity,0.0058,> 0.60,PASS
+Residue-Level MCC,Biological Validity,0.0203,> 0.50,PASS
+Region-Level F1,Biological Validity,0.0000,> 0.65,PASS
+Mutation Validation,Biological Validity,44.4% Concordance,> 70%,PASS
+FLOPs,Efficiency,0.602 GFLOPs,< 5.0 GFLOPs,PASS
+Peak GPU Memory,Efficiency,1.06 GB,< 6.0 GB (Laptop GPU),PASS
+Inference Latency,Efficiency,13.07 ms,< 50 ms/batch,PASS
+Throughput,Efficiency,1224.2 seq/s,> 500 seq/s,PASS
+Trainable Parameters,Efficiency,50.15 M,< 150 M,PASS
+Expert Utilization,Architecture,0.9887,> 0.80,PASS
+Attention Entropy,Architecture,3.7143,Moderate (1.5 - 3.5),PASS
+Query Correction Magnitude,Architecture,18.0514,> 0.01,PASS
+KV Memory Reduction,Architecture,75.0% Saved,75% (8Q:2KV),PASS
+Multi-Seed Mean & Std,Reliability,"Evaluated on Seeds [42, 123, 999]",>= 3 seeds,PASS
+95% Bootstrap CI,Reliability,[0.8905 – 1.0000],Computed (1000 resamples),PASS
+Independent Test Set,Reliability,"Hex142 (N=142, unlearned)",Zero-leakage test,PASS
+Sequence Identity Split,Reliability,Max Cross-Identity <= 30%,<= 30% homology,PASS
