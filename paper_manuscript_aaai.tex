@@ -103,7 +103,7 @@ Standard Grouped Query Attention projects keys and values with $H_{KV} = 2$ head
     \Delta Q_h &= X_{U,h} V_h(z) \in \mathbb{R}^{B \times L \times d_h} \\
     Q'_h &= Q_h + \alpha_h \Delta Q_h
 \end{align}
-where $r = 16$ is the bottleneck rank. Details of training dynamics, loss convergence curves, and expert gating activations are provided in the Supplementary Material (Figures~\ref{fig:loss_curves} and \ref{fig:expert_activation}).
+where $r = 16$ is the bottleneck rank. Complete mathematical derivations and hypernetwork routing dynamics are detailed in Supplementary Material Appendix B.
 
 % =========================================================================
 % SECTION 3: EXPERIMENTS AND RESULTS
@@ -157,7 +157,7 @@ HyperAggNet + AAindex & $96.24 \pm 1.45$ & $93.46 \pm 2.10$ & $97.80 \pm 0.95$ &
 \end{tabular}
 \end{table*}
 
-To inspect latent representation geometry, Figure~\ref{fig:tsne} illustrates the t-SNE projection of 1,279 Hex1279 peptides. Amyloidogenic and non-amyloidogenic sequences form distinct topological manifolds, perfectly aligned with the intrinsic count of hydrophobic residues. For additional diagnostic evaluations—including baseline comparisons, ROC curves, PR curves, and test confusion matrices—refer to the Supplementary Material (Figures~\ref{fig:baseline_comparison}--\ref{fig:confusion_matrices}).
+To inspect latent representation geometry, Figure~\ref{fig:tsne} illustrates the t-SNE projection of 1,279 Hex1279 peptides. Amyloidogenic and non-amyloidogenic sequences form distinct topological manifolds, perfectly aligned with the intrinsic count of hydrophobic residues. For additional diagnostic evaluations—including baseline comparisons, ROC curves, PR curves, and test confusion matrices—refer to Supplementary Material Appendix C.
 
 % --- FIGURE 2: t-SNE Embeddings ---
 \begin{figure*}[t]
@@ -199,7 +199,7 @@ A critical empirical finding emerges from Table~\ref{tab:apr_benchmark}: incorpo
 \label{fig:3d_structures}
 \end{figure*}
 
-As illustrated in Figure~\ref{fig:3d_structures}, structural gating accurately delineates the true continuous boundaries of APRs across diverse secondary structures, including the $\alpha$-helical hairpin of Apolipoprotein C-II, the $\beta$-barrel domain of $\gamma$-crystallin D, and the flexible coil of Chorion class A PC292. Complete continuous residue-by-residue propensity profiles are detailed in the Supplementary Material (Figure~\ref{fig:residue_profile}).
+As illustrated in Figure~\ref{fig:3d_structures}, structural gating accurately delineates the true continuous boundaries of APRs across diverse secondary structures, including the $\alpha$-helical hairpin of Apolipoprotein C-II, the $\beta$-barrel domain of $\gamma$-crystallin D, and the flexible coil of Chorion class A PC292. Complete continuous residue-by-residue propensity profiles are detailed in Supplementary Material Appendix D.
 
 \subsection{Mutational Profiling Case Study: MEDI1912 Antibody}
 To evaluate practical applicability in therapeutic protein engineering, we apply HyperAggNet to profile mutational variants of the MEDI1912 monoclonal antibody VH domain, depicted in Figure~\ref{fig:medi1912}. HyperAggNet accurately captures the severe aggregation hotspot in wild-type WFL within CDR1 ($>0.40$), its attenuation in the engineered mutant STT, and its elimination in the TPBLA-evolved variant M139. Across 7 discrete mutants, the predicted scores show strong negative correlation with experimental in vivo bacterial growth ($r = -0.89$), maintaining predictive validity across 162 evolved TPBLA library variants.
@@ -213,7 +213,7 @@ To evaluate practical applicability in therapeutic protein engineering, we apply
 \end{figure*}
 
 \subsection{Computational Efficiency and Hardware Profiling}
-Table~\ref{tab:efficiency} summarizes hardware performance on an NVIDIA RTX 3050 Laptop GPU ($6.0\text{ GB}$ VRAM). Full HyperAggNet achieves $1{,}224.2\text{ sequences/second}$ at $1.06\text{ GB}$ peak VRAM, scaling to $7{,}840.5\text{ seq/s}$ at $196.3\text{ MB}$ in compact 4-layer configurations. Detailed ablation curves and hardware scaling charts are reported in the Supplementary Material (Figures~\ref{fig:ablation_charts}--\ref{fig:memory_vs_performance}).
+Table~\ref{tab:efficiency} summarizes hardware performance on an NVIDIA RTX 3050 Laptop GPU ($6.0\text{ GB}$ VRAM). Full HyperAggNet achieves $1{,}224.2\text{ sequences/second}$ at $1.06\text{ GB}$ peak VRAM, scaling to $7{,}840.5\text{ seq/s}$ at $196.3\text{ MB}$ in compact 4-layer configurations. Detailed ablation curves and hardware scaling charts are reported in Supplementary Material Appendices A and E.
 
 \begin{table}[h]
 \centering
@@ -258,7 +258,55 @@ HyperAggNet establishes an adaptive framework for protein aggregation modeling b
 \appendix
 \section*{Supplementary Material}
 
-\subsection*{Appendix A: Optimization Dynamics and Attention Routing}
+% -------------------------------------------------------------------------
+% APPENDIX A: ARCHITECTURAL ABLATIONS AND HYPERPARAMETERS
+% -------------------------------------------------------------------------
+\subsection*{Appendix A: Architectural Ablations and Hyperparameter Sensitivity}
+Table~\ref{tab:ablations} provides a rigorous ablation analysis of attention mechanisms, sequence context pooling strategies, hypernetwork bottleneck dimensions ($r$), and network layer depths on the Hex142 test set under controlled budgets. Figure~\ref{fig:ablation_charts} displays the corresponding sensitivity trajectories.
+
+\begin{table*}[h]
+\centering
+\caption{Ablation analysis of attention mechanisms and architectural hyperparameters on Hex142.}
+\label{tab:ablations}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Configuration} & \textbf{MCC} & \textbf{ROC-AUC} & \textbf{Accuracy (\%)} & \textbf{Trainable Params} \\
+\midrule
+\multicolumn{5}{l}{\textit{Attention Mechanism (Sequence-Only, Controlled 6-Layer)}} \\
+Standard MHSA (8 Heads) & $0.0418 \pm 0.0384$ & $0.5158$ & $55.40$ & $19.80\text{ M}$ \\
+Standard GQA (8Q:2KV) & $0.0637 \pm 0.0442$ & $0.5163$ & $54.69$ & $17.44\text{ M}$ \\
+HyperGQE (Rank-16, Static Scaling) & $0.9094$ & $0.9914$ & $95.77$ & $49.60\text{ M}$ \\
+HyperGQE (Rank-16, Dynamic Scaling) & $\mathbf{0.8952}$ & $\mathbf{0.9894}$ & $\mathbf{95.07}$ & $49.60\text{ M}$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Sequence Context Pooling Method}} \\
+Cross-Attention Pooling & $0.8952$ & $0.9894$ & $95.07$ & $49.60\text{ M}$ \\
+Global Mean Pooling & $\mathbf{0.9696}$ & $\mathbf{0.9994}$ & $\mathbf{98.59}$ & $\mathbf{48.55\text{ M}}$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Hypernetwork Low-Rank Bottleneck Dimension ($r$)}} \\
+Rank $r = 4$ & $0.9398$ & $0.9978$ & $97.18$ & $41.22\text{ M}$ \\
+Rank $r = 16$ (Default) & $0.8952$ & $0.9894$ & $95.07$ & $49.60\text{ M}$ \\
+Rank $r = 64$ & $\mathbf{0.9848}$ & $\mathbf{1.0000}$ & $\mathbf{99.30}$ & $83.15\text{ M}$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Layer Depth Scaling (Full Multimodal HyperAggNet)}} \\
+Compact (4-Layer, 256D) & $0.8311$ & $0.9668$ & $92.25$ & $\mathbf{12.45\text{ M}}$ \\
+Medium (6-Layer, 512D) & $0.9233$ & $0.9916$ & $96.48$ & $49.88\text{ M}$ \\
+Large (12-Layer, 512D, Default) & $\mathbf{0.9592 \pm 0.0192}$ & $\mathbf{0.9945}$ & $\mathbf{98.12}$ & $98.62\text{ M}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.88\textwidth]{results/figures/fig7_ablation_charts.pdf}
+\caption{\textbf{Supplementary Figure 1: Systematic ablation analysis of HyperAggNet components.} Parameter sensitivity across bottleneck ranks, pooling methods, and network depth.}
+\label{fig:ablation_charts}
+\end{figure*}
+
+% -------------------------------------------------------------------------
+% APPENDIX B: OPTIMIZATION DYNAMICS AND HYPERNETWORK ROUTING
+% -------------------------------------------------------------------------
+\subsection*{Appendix B: Optimization Dynamics and Attention Routing}
 Figure~\ref{fig:loss_curves} illustrates training and validation loss progression alongside validation MCC across training epochs. Monotonic convergence confirms absence of training instability in the hypernetwork. Figure~\ref{fig:expert_activation} details the activation magnitude and query modulation routing dynamics across diverse sequence contexts.
 
 \begin{figure*}[h]
@@ -266,18 +314,21 @@ Figure~\ref{fig:loss_curves} illustrates training and validation loss progressio
 \begin{minipage}{0.49\textwidth}
 \centering
 \includegraphics[width=\linewidth]{results/figures/fig2_loss_curves.pdf}
-\caption{\textbf{Supplementary Figure 1: Training and validation convergence curves.} Cross-entropy and focal loss progression with validation MCC across epochs.}
+\caption{\textbf{Supplementary Figure 2: Training and validation convergence curves.} Cross-entropy and focal loss progression with validation MCC across epochs.}
 \label{fig:loss_curves}
 \end{minipage}\hfill
 \begin{minipage}{0.49\textwidth}
 \centering
 \includegraphics[width=\linewidth]{results/figures/fig11_expert_activation.pdf}
-\caption{\textbf{Supplementary Figure 2: Hypernetwork query modulation activations.} Dynamic routing weights across varying sequence hydropathy profiles.}
+\caption{\textbf{Supplementary Figure 3: Hypernetwork query modulation activations.} Dynamic routing weights across varying sequence hydropathy profiles.}
 \label{fig:expert_activation}
 \end{minipage}
 \end{figure*}
 
-\subsection*{Appendix B: Detailed Benchmark Diagnostics on Hex142}
+% -------------------------------------------------------------------------
+% APPENDIX C: DETAILED BENCHMARK DIAGNOSTICS ON HEX142
+% -------------------------------------------------------------------------
+\subsection*{Appendix C: Detailed Benchmark Diagnostics on Hex142}
 Comprehensive comparative diagnostics on Hex142 are depicted below. Figure~\ref{fig:baseline_comparison} compares multi-metric performance across thermodynamic, empirical, and deep learning baselines. Figures~\ref{fig:roc_curves} and \ref{fig:pr_curves} illustrate ROC and Precision-Recall trajectories, while Figure~\ref{fig:confusion_matrices} provides confusion matrices.
 
 \begin{figure*}[h]
@@ -285,13 +336,13 @@ Comprehensive comparative diagnostics on Hex142 are depicted below. Figure~\ref{
 \begin{minipage}{0.49\textwidth}
 \centering
 \includegraphics[width=\linewidth]{results/figures/fig6_baseline_comparisons.pdf}
-\caption{\textbf{Supplementary Figure 3: Baseline comparisons on Hex142.} Performance comparison against TANGO, PASTA 2.0, WALTZ, AGGRESCAN, ANuPP, and AggNet.}
+\caption{\textbf{Supplementary Figure 4: Baseline comparisons on Hex142.} Performance comparison against TANGO, PASTA 2.0, WALTZ, AGGRESCAN, ANuPP, and AggNet.}
 \label{fig:baseline_comparison}
 \end{minipage}\hfill
 \begin{minipage}{0.49\textwidth}
 \centering
 \includegraphics[width=\linewidth]{results/figures/fig3_roc_curves.pdf}
-\caption{\textbf{Supplementary Figure 4: Receiver Operating Characteristic (ROC) curves on Hex142.} HyperAggNet achieves an ROC-AUC of $0.9945 \pm 0.0029$.}
+\caption{\textbf{Supplementary Figure 5: Receiver Operating Characteristic (ROC) curves on Hex142.} HyperAggNet achieves an ROC-AUC of $0.9945 \pm 0.0029$.}
 \label{fig:roc_curves}
 \end{minipage}
 \end{figure*}
@@ -301,37 +352,33 @@ Comprehensive comparative diagnostics on Hex142 are depicted below. Figure~\ref{
 \begin{minipage}{0.49\textwidth}
 \centering
 \includegraphics[width=\linewidth]{results/figures/fig4_precision_recall_curves.pdf}
-\caption{\textbf{Supplementary Figure 5: Precision-Recall curves on Hex142.} Trajectories illustrating robust positive retrieval under varying decision thresholds.}
+\caption{\textbf{Supplementary Figure 6: Precision-Recall curves on Hex142.} Trajectories illustrating robust positive retrieval under varying decision thresholds.}
 \label{fig:pr_curves}
 \end{minipage}\hfill
 \begin{minipage}{0.49\textwidth}
 \centering
 \includegraphics[width=\linewidth]{results/figures/fig5_confusion_matrices.pdf}
-\caption{\textbf{Supplementary Figure 6: Test confusion matrices on Hex142.} Direct breakdown between predicted and ground truth amyloid classifications.}
+\caption{\textbf{Supplementary Figure 7: Test confusion matrices on Hex142.} Direct breakdown between predicted and ground truth amyloid classifications.}
 \label{fig:confusion_matrices}
 \end{minipage}
 \end{figure*}
 
-\subsection*{Appendix C: Continuous Residue-Level APR Prediction Profiles}
+% -------------------------------------------------------------------------
+% APPENDIX D: CONTINUOUS RESIDUE-LEVEL APR PREDICTION PROFILES
+% -------------------------------------------------------------------------
+\subsection*{Appendix D: Continuous Residue-Level APR Prediction Profiles}
 Figure~\ref{fig:residue_profile} provides continuous residue-by-residue propensity profiles across full-length proteins, illustrating sharp demarcation at true APR boundaries mediated by structural RSA gating.
 
 \begin{figure*}[h]
 \centering
-\includegraphics[width=0.9\textwidth]{results/figures/fig12_residue_prediction_profile.pdf}
-\caption{\textbf{Supplementary Figure 7: Continuous residue-level APR probability profiles.} Predictions across representative amyloid proteins showing suppression of buried false-positives by structural RSA.}
+\includegraphics[width=0.88\textwidth]{results/figures/fig12_residue_prediction_profile.pdf}
+\caption{\textbf{Supplementary Figure 8: Continuous residue-level APR probability profiles.} Predictions across representative amyloid proteins showing suppression of buried false-positives by structural RSA.}
 \label{fig:residue_profile}
 \end{figure*}
 
-\subsection*{Appendix D: Architectural Ablations and Hyperparameter Sensitivity}
-Figure~\ref{fig:ablation_charts} presents sensitivity curves evaluating MCC and accuracy under varying hypernetwork low-rank bottleneck dimensions ($r \in \{4, 8, 16, 32, 64\}$), context pooling mechanisms, and network layer depths.
-
-\begin{figure*}[h]
-\centering
-\includegraphics[width=0.9\textwidth]{results/figures/fig7_ablation_charts.pdf}
-\caption{\textbf{Supplementary Figure 8: Systematic ablation analysis of HyperAggNet components.} Parameter sensitivity across bottleneck ranks, pooling methods, and network depth.}
-\label{fig:ablation_charts}
-\end{figure*}
-
+% -------------------------------------------------------------------------
+% APPENDIX E: HARDWARE PROFILING AND SCALING CHARACTERISTICS
+% -------------------------------------------------------------------------
 \subsection*{Appendix E: Hardware Profiling and Scaling Characteristics}
 Figures~\ref{fig:accuracy_vs_flops}, \ref{fig:latency_vs_accuracy}, and \ref{fig:memory_vs_performance} summarize FLOPs vs accuracy scaling, inference latency on an NVIDIA RTX 3050 GPU, and peak VRAM consumption alongside KV activation memory savings.
 
