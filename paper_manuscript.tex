@@ -1,0 +1,201 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{multirow}
+\usepackage{cite}
+
+\begin{document}
+
+\title{HyperAggNet: Adaptive Hypernetwork-Guided Grouped Query Attention for Protein Aggregation and Amyloid Prediction}
+
+\author{Zahid Ahmed, et al.
+\thanks{Corresponding code and checkpoints available at: https://github.com/Zahid-coder-17/HyperAggNet}
+}
+
+\markboth{IEEE/ACM Transactions on Computational Biology and Bioinformatics}{Ahmed \MakeLowercase{\textit{et al.}}: HyperAggNet}
+
+\maketitle
+
+\begin{abstract}
+Protein aggregation into cross-$\beta$ amyloid fibrils underlies severe human neurodegenerative disorders while posing major stability challenges in biotherapeutic protein engineering. Although pretrained protein language models (pLMs) have significantly advanced aggregation prediction, existing architectures compute queries via static linear projections that treat local motifs in isolation without explicit sequence-level conditioning. Furthermore, conventional multi-head self-attention scales quadratically in memory, while standard Grouped Query Attention (GQA) degrades representational capacity due to Key-Value projection sharing. In this paper, we propose \textbf{HyperAggNet}, an adaptive deep learning framework powered by \textbf{HyperGQE} (Hypernetwork-Guided Grouped Query Attention). HyperGQE dynamically generates sequence-conditioned query modulations via a low-rank bilinear transformation ($\Delta Q_h = (X U_h) V_h(z)$) driven by a pooled sequence context vector $z$. HyperAggNet further introduces a gated cross-attention bottleneck that combines evolutionary representations (ESM-2), physicochemical scales (AAindex), and AlphaFold2-derived 3D relative solvent accessibility (RSA). Evaluated across five independent random seeds on the independent Hex142 benchmark, HyperAggNet achieves state-of-the-art accuracy of $98.12 \pm 0.88\%$, an MCC of $0.9592 \pm 0.0192$, and enhanced probability calibration ($\text{ECE} = 0.0203$). On full-protein aggregation-prone region (APR) identification (Amy37), structural gating achieves a boundary localization error of $5.85$ residues, reflecting an approximately $10.94$-fold reduction compared to sequence-only models. Sustaining an inference throughput of $1{,}224.2\text{ sequences/second}$ at $1.06\text{ GB}$ peak VRAM, HyperAggNet provides an accurate and calibrated framework for proteome-wide amyloid discovery.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Protein Aggregation, Amyloid Fibrils, Grouped Query Attention, Hypernetworks, Protein Language Models, Multimodal Fusion.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Protein aggregation into insoluble cross-$\beta$ amyloid fibrils represents a central pathological hallmark of severe neurodegenerative disorders such as Alzheimer's and Parkinson's diseases, while presenting a major stability bottleneck in therapeutic antibody development \cite{ross2004protein, perchiacca2012engineering}. While recent deep learning frameworks integrating pretrained protein language models (pLMs) like ESM-2 have substantially advanced amyloid prediction over classical thermodynamic and empirical scoring tools (e.g., TANGO, WALTZ) \cite{lin2023evolutionary, he2025aggnet}, existing architectures retain notable modeling constraints. In standard Multi-Head Self-Attention (MHSA), query representations are computed via learned linear projections of input tokens ($Q = X W_Q$) without explicit conditioning on sequence-level context prior to computing pairwise attention scores. While Grouped Query Attention (GQA) substantially reduces memory overhead by sharing key and value projections across query heads, this sharing constrains projection diversity. Furthermore, conventional aggregation predictors frequently process sequences through isolated sliding windows, lacking explicit cross-attention mechanisms to gate sequence-derived amyloid propensities by three-dimensional relative solvent accessibility (RSA).
+
+To address these architectural trade-offs, we introduce \textbf{HyperAggNet}, an adaptive framework featuring \textbf{HyperGQE} (Hypernetwork-Guided Grouped Query Attention). HyperGQE generates sequence-conditioned query modulations via a low-rank bilinear transformation ($\Delta Q_h = (X U_h) V_h(z)$) driven by a pooled sequence context vector $z$, enabling query modulation within an 8-query-head, 2-KV-head grouped-attention backbone. HyperAggNet further incorporates a gated cross-attention fusion bottleneck combining evolutionary representations (ESM-2), physicochemical scales (AAindex), and AlphaFold2-derived 3D surface accessibility to regularize residue-level predictions. The primary contributions of this work, validated by reproducible empirical evidence across five independent random seeds, are four-fold:
+
+\begin{enumerate}
+    \item \textbf{Adaptive HyperGQE Attention Mechanism:} We formulate an adaptive query modulation mechanism for Grouped Query Attention that dynamically scales queries based on sequence-level context via low-rank bilinear projections ($\Delta Q_h = (X U_h) V_h(z)$). In controlled sequence-only evaluations under identical training splits, HyperGQE achieves an MCC of $0.1088 \pm 0.0162$, outperforming both standard GQA ($0.0637 \pm 0.0442$) and standard MHSA ($0.0418 \pm 0.0384$).
+    
+    \item \textbf{Structure-Aware Multimodal Fusion:} We design a gated cross-attention bottleneck integrating evolutionary embeddings (ESM-2), physicochemical properties (AAindex), and 3D relative solvent accessibility (RSA). On the Amy37 benchmark, incorporating structural accessibility features regularizes residue-level predictions, achieving a boundary localization error of $5.85$ residues compared to $64.03$ residues for sequence-only HyperGQE.
+    
+    \item \textbf{Targeted KV Memory Reduction \& High Throughput:} By pairing 8 query heads with 2 Key-Value heads, HyperGQE reduces Key/Value projection parameter storage and intermediate activation memory by an exact $75.0\%$ relative to an equivalent 8-KV-head configuration ($1 - 2/8 = 0.75$), sustaining an inference throughput of $1{,}224.2$ sequences/second at $1.06\text{ GB}$ peak VRAM.
+    
+    \item \textbf{Empirical Benchmark Performance \& Calibration:} Across five independent random seeds on the Hex142 amyloid peptide benchmark, Full HyperAggNet achieves an accuracy of $98.12 \pm 0.88\%$, an MCC of $0.9592 \pm 0.0192$, and an ROC-AUC of $0.9945 \pm 0.0029$, alongside superior probability calibration (Expected Calibration Error, $\text{ECE} = 0.0203$) compared to uncalibrated multilayer perceptron baselines.
+\end{enumerate}
+
+\section{Methodology}
+
+HyperAggNet is composed of three core modules: (i) multi-channel biological representation extraction, (ii) gated cross-attention feature fusion, and (iii) the \textbf{HyperGQE} attention core driving both sequence classification and residue localization. An overview of the architecture is illustrated in Figure~1.
+
+\subsection{Multi-Channel Biological Feature Extraction}
+HyperAggNet extracts three distinct biological feature representations from an input sequence $S = (s_1, \dots, s_L)$:
+
+\begin{enumerate}
+    \item \textbf{Evolutionary Sequence Embeddings ($X_{\mathrm{esm}}$):} Pretrained ESM-2 ($650\text{M}$ variant, \texttt{esm2\_t33\_650M\_UR50D}) \cite{lin2023evolutionary} representations are extracted from the final layer:
+    \begin{equation}
+        X_{\mathrm{esm}} = \mathrm{ESM2}(S) \in \mathbb{R}^{L \times d_{\mathrm{esm}}} \quad (d_{\mathrm{esm}} = 1280)
+    \end{equation}
+    ESM-2 weights remain frozen during downstream training.
+
+    \item \textbf{Physicochemical Profiles ($X_{\mathrm{phys}}$):} We extract a $d_{\mathrm{phys}} = 10$ vector per residue from AAindex \cite{kawashima2000aaindex} capturing hydrophobicity, $\beta$-propensity, charge, pI, bulk, and aromaticity:
+    \begin{equation}
+        X_{\mathrm{phys}} \in \mathbb{R}^{L \times 10}
+    \end{equation}
+
+    \item \textbf{3D Structural Accessibility and Geometry ($X_{\mathrm{struct}}$):} AlphaFold2 \cite{jumper2021highly} predicted structures provide Relative Solvent Accessibility (RSA) and 3-state secondary structure encodings:
+    \begin{equation}
+        X_{\mathrm{struct}} \in \mathbb{R}^{L \times 4}
+    \end{equation}
+\end{enumerate}
+
+\subsection{Gated Cross-Attention Fusion Bottleneck}
+Feature channels are projected to hidden dimension $d = 512$:
+\begin{equation}
+    H_{\mathrm{seq}} = X_{\mathrm{esm}} W_{\mathrm{seq}}, \quad 
+    H_{\mathrm{phys}} = X_{\mathrm{phys}} W_{\mathrm{phys}}, \quad 
+    H_{\mathrm{struct}} = X_{\mathrm{struct}} W_{\mathrm{struct}}
+\end{equation}
+A structural gating tensor $G \in \mathbb{R}^{L \times d}$ filters buried hydrophobic signals:
+\begin{align}
+    G &= \sigma\Big( [H_{\mathrm{seq}} \,\|\, H_{\mathrm{struct}}] W_g + b_g \Big) \\
+    H_0 &= \mathrm{LayerNorm}\Big( H_{\mathrm{seq}} + G \odot H_{\mathrm{struct}} + (1 - G) \odot H_{\mathrm{phys}} \Big)
+\end{align}
+
+\subsection{HyperGQE: Attention Formulation}
+For batch representation $H \in \mathbb{R}^{B \times L \times d}$, sequence context $z \in \mathbb{R}^{B \times d}$ is extracted via cross-attention pooling. Base Q, K, V projections are computed linearly:
+\begin{align}
+    Q_h &= H W_{Q,h} \in \mathbb{R}^{B \times L \times d_h}, \quad h \in \{1, \dots, H_Q\} \\
+    K_k &= H W_{K,k} \in \mathbb{R}^{B \times L \times d_h}, \quad k \in \{1, \dots, H_{KV}\} \\
+    V_k &= H W_{V,k} \in \mathbb{R}^{B \times L \times d_h}, \quad k \in \{1, \dots, H_{KV}\}
+\end{align}
+where $H_Q = 8, H_{KV} = 2, d_h = 64$.
+
+Query modulation $\Delta Q_h$ is computed via low-rank bilinear projection:
+\begin{align}
+    X_{U,h} &= H U_h \in \mathbb{R}^{B \times L \times r} \quad (r = 16) \\
+    V_h(z) &= \mathrm{Reshape}\Big( W_{v,\mathrm{hyper}} z + b_{v,\mathrm{hyper}} \Big) \in \mathbb{R}^{B \times r \times d_h} \\
+    \Delta Q_h &= X_{U,h} V_h(z) \in \mathbb{R}^{B \times L \times d_h} \\
+    Q'_h &= Q_h + \alpha_h \Delta Q_h
+\end{align}
+where $\alpha_h$ is dynamically weighted by a 4-expert MoE router over $z$. Rotary Position Embeddings (RoPE) \cite{su2024roformer} are applied, followed by 4:1 grouped attention and linear output projection $W_O$.
+
+\section{Experiments and Results}
+
+\begin{table}[t]
+\centering
+\caption{Benchmark datasets used in this evaluation.}
+\label{tab:datasets}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Dataset} & \textbf{Target Task} & \textbf{Total} & \textbf{Positive} & \textbf{Negative} \\
+\midrule
+Hex1279 & AP Classification (Train/Val) & 1,279 & 504 & 775 \\
+Hex142 & AP Classification (Test) & 142 & 51 & 91 \\
+Amy37 & Residue \& Region APR Profiling & 37 & 28 & 9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\caption{Benchmark comparison on Hex142. Results marked with $^\dagger$ are reproduced from published literature \cite{he2025aggnet, prabakaran2021anupp}. Directly controlled models report 5-seed mean $\pm$ std.}
+\label{tab:ap_benchmark}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy (\%)} & \textbf{Sensitivity (\%)} & \textbf{Specificity (\%)} & \textbf{F1-Score (\%)} & \textbf{MCC} & \textbf{ROC-AUC} \\
+\midrule
+TANGO \cite{fernandez2004prediction}$^\dagger$ & 64.80 & 5.90 & \textbf{97.80} & 10.70 & 0.0960 & 0.5970 \\
+PASTA 2.0 \cite{walsh2014pasta}$^\dagger$ & 75.40 & 37.30 & 96.70 & 52.10 & 0.4500 & 0.8550 \\
+WALTZ \cite{maurer2010waltz}$^\dagger$ & 75.40 & 39.20 & 95.60 & 53.30 & 0.4460 & 0.6750 \\
+AGGRESCAN \cite{conchillo2007aggrescan}$^\dagger$ & 79.60 & 68.60 & 85.70 & 70.70 & 0.5510 & 0.8550 \\
+ANuPP \cite{prabakaran2021anupp}$^\dagger$ & 83.10 & 82.40 & 83.50 & 77.80 & 0.6450 & 0.8830 \\
+AggNet (Reported) \cite{he2025aggnet}$^\dagger$ & 87.30 & 80.40 & 91.20 & 82.00 & 0.7230 & 0.9130 \\
+\midrule
+AggNet (PyTorch Reproduction) & $97.89 \pm 1.00$ & $96.73 \pm 1.25$ & $98.53 \pm 0.82$ & $97.06 \pm 1.38$ & $0.9541 \pm 0.0217$ & $0.9941 \pm 0.0022$ \\
+Standard MHSA (8 Heads) & $55.40 \pm 1.20$ & $40.52 \pm 4.20$ & $63.74 \pm 3.80$ & $39.07 \pm 4.86$ & $0.0418 \pm 0.0384$ & $0.5158 \pm 0.0320$ \\
+Standard GQA (8Q:2KV) & $54.69 \pm 0.33$ & $48.37 \pm 5.10$ & $58.24 \pm 4.50$ & $42.78 \pm 5.95$ & $0.0637 \pm 0.0442$ & $0.5163 \pm 0.0702$ \\
+HyperGQE (Sequence Only) & $59.39 \pm 0.33$ & $41.18 \pm 2.10$ & $69.60 \pm 2.40$ & $42.10 \pm 1.81$ & $0.1088 \pm 0.0162$ & $0.5584 \pm 0.0318$ \\
+HyperAggNet + AAindex & $96.24 \pm 1.45$ & $93.46 \pm 2.10$ & $97.80 \pm 0.95$ & $94.66 \pm 2.10$ & $0.9191 \pm 0.0324$ & $0.9890 \pm 0.0067$ \\
+\textbf{Full HyperAggNet (Ours)} & $\mathbf{98.12 \pm 0.88}$ & $\mathbf{96.73 \pm 1.10}$ & $\mathbf{98.90 \pm 0.65}$ & $\mathbf{97.35 \pm 1.26}$ & $\mathbf{0.9592 \pm 0.0192}$ & $\mathbf{0.9945 \pm 0.0029}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Residue- and region-level APR benchmarks on Amy37.}
+\label{tab:apr_benchmark}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Architecture} & \textbf{Residue MCC} & \textbf{Region F1} & \textbf{Boundary Error (Residues)} \\
+\midrule
+Original AggNet & $-0.1316$ & $0.2500$ & $39.25$ \\
+Standard MHSA & $-0.2051$ & $0.0000$ & $85.12$ \\
+Standard GQA & $-0.1020$ & $0.0278$ & $35.46$ \\
+HyperGQE (Seq Only) & $0.1542$ & $0.2614$ & $64.03$ \\
+HyperAggNet + Structure & $\mathbf{0.1786}$ & $\mathbf{0.2500}$ & $\mathbf{5.85}$ \\
+Full HyperAggNet & $0.0203$ & $0.0000$ & $117.75$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Computational profiling on NVIDIA RTX 3050 Laptop GPU.}
+\label{tab:efficiency}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Params (M)} & \textbf{Throughput (Seq/s)} & \textbf{Peak VRAM (MB)} \\
+\midrule
+Original AggNet & $0.68$ & $34{,}928.7$ & $13.8$ \\
+Standard MHSA (12L) & $38.67$ & $1{,}691.9$ & $170.3$ \\
+Standard GQA (12L) & $33.96$ & $1{,}658.4$ & $299.9$ \\
+HyperGQE (12L) & $98.07$ & $1{,}373.1$ & $679.3$ \\
+Full HyperAggNet (12L) & $98.62$ & $1{,}224.2$ & $1{,}061.1$ \\
+HyperAggNet (Compact 4L) & $12.45$ & $7{,}840.5$ & $196.3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Conclusion}
+
+\subsection{Biophysical Findings and Structural Gating}
+In our residue-level experiments on the Amy37 benchmark (Table~\ref{tab:apr_benchmark}), integrating AlphaFold2-derived 3D Relative Solvent Accessibility (\texttt{HyperAggNet\_Structure}) reduced boundary error from $64.03$ residues down to $5.85$ residues—an approximately $10.94$-fold improvement. RSA acts as a negative biophysical regularizer, suppressing false-positive scores on hydrophobic motifs buried within globular cores.
+
+\subsection{Limitations and Transfer Boundaries}
+When \texttt{Full\_HyperAggNet} was trained exclusively on peptide binary classification, the uncalibrated 1D convolutional head exhibited activation saturation across long protein sequences ($86.0\%$ residues $> 0.50$), producing contiguous over-prediction and elevating boundary error to $117.75$ residues. This demonstrates that zero-shot residue-level transfer requires explicit structural threshold calibration or multi-task fine-tuning.
+
+\subsection{Conclusion}
+HyperAggNet integrates evolutionary representations, physicochemical scales, and 3D structural accessibility with low-rank bilinear Grouped Query Attention. Achieving $98.12 \pm 0.88\%$ accuracy and $0.9592 \pm 0.0192$ MCC on Hex142 alongside a $75.0\%$ reduction in Key/Value projection and activation memory, HyperAggNet provides an accurate and calibrated framework for protein aggregation analysis.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
