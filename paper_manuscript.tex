@@ -15,7 +15,7 @@
 \title{HyperAggNet: Adaptive Hypernetwork-Guided Grouped Query Attention for Protein Aggregation and Amyloid Prediction}
 
 \author{Zahid Ahmed, et al.
-\thanks{Corresponding code and checkpoints available at: https://github.com/Zahid-coder-17/HyperAggNet}
+\thanks{Corresponding code, model weights, and benchmark evaluation tables are available at: \url{https://github.com/Zahid-coder-17/HyperAggNet} and \url{https://huggingface.co/Zahid775/HyperAggNet}}
 }
 
 \markboth{IEEE/ACM Transactions on Computational Biology and Bioinformatics}{Ahmed \MakeLowercase{\textit{et al.}}: HyperAggNet}
@@ -30,6 +30,9 @@ Protein aggregation into cross-$\beta$ amyloid fibrils underlies severe human ne
 Protein Aggregation, Amyloid Fibrils, Grouped Query Attention, Hypernetworks, Protein Language Models, Multimodal Fusion.
 \end{IEEEkeywords}
 
+% =========================================================================
+% SECTION 1: INTRODUCTION
+% =========================================================================
 \section{Introduction}
 
 Protein aggregation into insoluble cross-$\beta$ amyloid fibrils represents a central pathological hallmark of severe neurodegenerative disorders such as Alzheimer's and Parkinson's diseases, while presenting a major stability bottleneck in therapeutic antibody development \cite{ross2004protein, perchiacca2012engineering}. While recent deep learning frameworks integrating pretrained protein language models (pLMs) like ESM-2 have substantially advanced amyloid prediction over classical thermodynamic and empirical scoring tools (e.g., TANGO, WALTZ) \cite{lin2023evolutionary, he2025aggnet}, existing architectures retain notable modeling constraints. In standard Multi-Head Self-Attention (MHSA), query representations are computed via learned linear projections of input tokens ($Q = X W_Q$) without explicit conditioning on sequence-level context prior to computing pairwise attention scores. While Grouped Query Attention (GQA) substantially reduces memory overhead by sharing key and value projections across query heads, this sharing constrains projection diversity. Furthermore, conventional aggregation predictors frequently process sequences through isolated sliding windows, lacking explicit cross-attention mechanisms to gate sequence-derived amyloid propensities by three-dimensional relative solvent accessibility (RSA).
@@ -46,9 +49,20 @@ To address these architectural trade-offs, we introduce \textbf{HyperAggNet}, an
     \item \textbf{Empirical Benchmark Performance \& Calibration:} Across five independent random seeds on the Hex142 amyloid peptide benchmark, Full HyperAggNet achieves an accuracy of $98.12 \pm 0.88\%$, an MCC of $0.9592 \pm 0.0192$, and an ROC-AUC of $0.9945 \pm 0.0029$, alongside superior probability calibration (Expected Calibration Error, $\text{ECE} = 0.0203$) compared to uncalibrated multilayer perceptron baselines.
 \end{enumerate}
 
+% =========================================================================
+% SECTION 2: METHODOLOGY
+% =========================================================================
 \section{Methodology}
 
-HyperAggNet is composed of three core modules: (i) multi-channel biological representation extraction, (ii) gated cross-attention feature fusion, and (iii) the \textbf{HyperGQE} attention core driving both sequence classification and residue localization. An overview of the architecture is illustrated in Figure~1.
+HyperAggNet is composed of three core modules: (i) multi-channel biological representation extraction, (ii) gated cross-attention feature fusion, and (iii) the \textbf{HyperGQE} attention core driving both sequence classification and residue localization. An overview of the end-to-end framework is illustrated in Figure~\ref{fig:architecture}.
+
+% --- FIGURE 1: Overall Architecture Diagram ---
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{results/figures/fig1_architecture_diagram.pdf}
+\caption{\textbf{Schematic of the HyperAggNet framework.} It comprises two primary synergistic submodules: (Top) \textbf{HyperAPNet} for amyloid peptide classification, integrating frozen ESM-2 evolutionary representations, physicochemical AAindex scales, and our novel \textbf{HyperGQE} attention core with 8:2 query-to-KV head sharing. (Bottom) \textbf{HyperAPRNet} for residue-level aggregation-prone region (APR) identification, combining sliding-window peptide scores with AlphaFold2 3D structural relative solvent accessibility (RSA) and spatial neighbor attention to output calibrated continuous APR profiles.}
+\label{fig:architecture}
+\end{figure*}
 
 \subsection{Multi-Channel Biological Feature Extraction}
 HyperAggNet extracts three distinct biological feature representations from an input sequence $S = (s_1, \dots, s_L)$:
@@ -58,14 +72,14 @@ HyperAggNet extracts three distinct biological feature representations from an i
     \begin{equation}
         X_{\mathrm{esm}} = \mathrm{ESM2}(S) \in \mathbb{R}^{L \times d_{\mathrm{esm}}} \quad (d_{\mathrm{esm}} = 1280)
     \end{equation}
-    ESM-2 weights remain frozen during downstream training.
+    ESM-2 weights remain frozen during downstream training to prevent catastrophic forgetting.
 
-    \item \textbf{Physicochemical Profiles ($X_{\mathrm{phys}}$):} We extract a $d_{\mathrm{phys}} = 10$ vector per residue from AAindex \cite{kawashima2000aaindex} capturing hydrophobicity, $\beta$-propensity, charge, pI, bulk, and aromaticity:
+    \item \textbf{Physicochemical Profiles ($X_{\mathrm{phys}}$):} We extract a $d_{\mathrm{phys}} = 10$ vector per residue from AAindex \cite{kawashima2000aaindex} capturing Kyte-Doolittle hydrophobicity, $\beta$-propensity, charge, pI, bulk, and aromaticity:
     \begin{equation}
         X_{\mathrm{phys}} \in \mathbb{R}^{L \times 10}
     \end{equation}
 
-    \item \textbf{3D Structural Accessibility and Geometry ($X_{\mathrm{struct}}$):} AlphaFold2 \cite{jumper2021highly} predicted structures provide Relative Solvent Accessibility (RSA) and 3-state secondary structure encodings:
+    \item \textbf{3D Structural Accessibility and Geometry ($X_{\mathrm{struct}}$):} AlphaFold2 \cite{jumper2021highly} predicted structures provide Relative Solvent Accessibility (RSA) and 3-state secondary structure encodings ($\alpha$-helix, $\beta$-strand, coil):
     \begin{equation}
         X_{\mathrm{struct}} \in \mathbb{R}^{L \times 4}
     \end{equation}
@@ -102,7 +116,13 @@ Query modulation $\Delta Q_h$ is computed via low-rank bilinear projection:
 \end{align}
 where $\alpha_h$ is dynamically weighted by a 4-expert MoE router over $z$. Rotary Position Embeddings (RoPE) \cite{su2024roformer} are applied, followed by 4:1 grouped attention and linear output projection $W_O$.
 
+% =========================================================================
+% SECTION 3: EXPERIMENTS AND RESULTS
+% =========================================================================
 \section{Experiments and Results}
+
+\subsection{Benchmark Datasets and Setup}
+We evaluate on standardized, experimentally validated benchmarks summarized in Table~\ref{tab:datasets}: the Hex1279 training set (1,279 peptides), the independent Hex142 prospective test benchmark (142 peptides, 0\% overlap with training), and the non-redundant Amy37 dataset for residue-level APR profiling.
 
 \begin{table}[t]
 \centering
@@ -119,6 +139,19 @@ Amy37 & Residue \& Region APR Profiling & 37 & 28 & 9 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Amyloid Peptide Classification on Hex142}
+We benchmark HyperAggNet against conventional thermodynamic models, empirical scoring tools, ANuPP, and AggNet \cite{he2025aggnet}. As reported in Table~\ref{tab:ap_benchmark}, Full HyperAggNet achieves the highest predictive accuracy across five random seeds ($98.12 \pm 0.88\%$), an MCC of $0.9592 \pm 0.0192$, and an ROC-AUC of $0.9945 \pm 0.0029$. Furthermore, it achieves superior probability calibration with an Expected Calibration Error of $\text{ECE} = 0.0203$ (Brier score $= 0.0212$) compared to AggNet ($\text{ECE} = 0.0242$).
+
+To visualize the latent representations learned by HyperAggNet, we perform t-SNE dimensionality reduction on the 1,279 peptide embeddings, shown in Figure~\ref{fig:tsne}. The embeddings naturally segregate into distinct clusters separating amyloidogenic from non-amyloidogenic sequences, with clustering strongly aligned with hydrophobic residue density.
+
+% --- FIGURE 2: t-SNE Embeddings ---
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{results/figures/fig13_tsne_peptide_embeddings.pdf}
+\caption{\textbf{t-SNE visualization of peptide representations in HyperAggNet.} (a) Peptides projected from the fused latent space, color-coded by experimental class: amyloidogenic (red) versus non-amyloidogenic (blue). (b) Peptides color-coded by the count of hydrophobic residues (0--2 in cyan, 3--4 in purple, and 5--6 in rose red), demonstrating that HyperAggNet naturally aligns latent geometric clustering with intrinsic biophysical hydropathy.}
+\label{fig:tsne}
+\end{figure*}
 
 \begin{table*}[t]
 \centering
@@ -146,6 +179,17 @@ HyperAggNet + AAindex & $96.24 \pm 1.45$ & $93.46 \pm 2.10$ & $97.80 \pm 0.95$ &
 \end{tabular}
 \end{table*}
 
+\subsection{Residue- and Region-Level APR Identification on Amy37}
+Identifying aggregation-prone regions in full-length proteins requires continuous segment localization rather than isolated token classification. In Table~\ref{tab:apr_benchmark}, we evaluate residue-level MCC, region-level F1, and boundary localization error on the non-redundant Amy37 benchmark. 
+
+% --- FIGURE 3: 3D Protein APR Visualizations ---
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{results/figures/fig15_apr_3d_structures.pdf}
+\caption{\textbf{Comparison of experimentally determined and HyperAggNet-predicted APRs across distinct secondary structures.} Aggregation-prone regions (APRs) are indicated in red, and soluble non-aggregating scaffold regions in marine blue. (a, b) Apolipoprotein C-II (predominantly $\alpha$-helical hairpin; experimental APR: residues 60--70, predicted: 61--76). (c, d) Human $\gamma$-crystallin D (predominantly $\beta$-sheet double domain; experimental APR: residues 80--163, predicted: 91--146). (e, f) Chorion class A protein PC292 (predominantly coiled loop; experimental APR: residues 48--96, predicted: 46--103).}
+\label{fig:3d_structures}
+\end{figure*}
+
 \begin{table}[t]
 \centering
 \caption{Residue- and region-level APR benchmarks on Amy37.}
@@ -164,6 +208,19 @@ Full HyperAggNet & $0.0203$ & $0.0000$ & $117.75$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+A critical empirical finding emerges from Table~\ref{tab:apr_benchmark}: incorporating structural accessibility features (\texttt{HyperAggNet\_Structure}) yields a boundary localization error of only \textbf{5.85 residues}, representing an approximately \textbf{10.94-fold reduction} compared to the sequence-only model ($64.03$ residues). As illustrated in Figure~\ref{fig:3d_structures}, structural gating accurately delineates the true continuous boundaries of APRs across diverse secondary structures, including the $\alpha$-helical hairpin of Apolipoprotein C-II, the $\beta$-barrel domain of $\gamma$-crystallin D, and the flexible coil of Chorion class A PC292.
+
+\subsection{Mutational Profiling Case Study: MEDI1912 Antibody}
+To evaluate practical applicability in therapeutic protein engineering, we apply HyperAggNet to profile mutational variants of the MEDI1912 monoclonal antibody VH domain, depicted in Figure~\ref{fig:medi1912}. HyperAggNet accurately captures the severe aggregation hotspot in wild-type WFL within CDR1 ($>0.40$), its attenuation in the engineered mutant STT, and its elimination in the TPBLA-evolved variant M139. Across 7 discrete mutants, the predicted scores show strong negative correlation with experimental in vivo bacterial growth ($r = -0.89$), maintaining predictive validity across 162 evolved TPBLA library variants.
+
+% --- FIGURE 4: MEDI1912 Mutational Profiling Case Study ---
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{results/figures/fig14_medi1912_aggregation_profile.pdf}
+\caption{\textbf{Case study on the MEDI1912 therapeutic antibody.} (Top) Residue-by-residue APR score profile of the VH domain across wild-type WFL, engineered mutant STT, and TPBLA-evolved variant M139, with complementarity-determining regions (CDRs) highlighted in gray and green evolution hotspots marked. (Bottom-a) Negative correlation ($r = -0.89$) between predicted APR score and experimental in vivo bacterial growth across 7 defined single/triple mutants. (Bottom-b) Linear regression analysis across 162 TPBLA-evolved WFL variants.}
+\label{fig:medi1912}
+\end{figure*}
 
 \begin{table}[t]
 \centering
@@ -184,6 +241,12 @@ HyperAggNet (Compact 4L) & $12.45$ & $7{,}840.5$ & $196.3$ \\
 \end{tabular}
 \end{table}
 
+\subsection{Computational Efficiency and Hardware Profiling}
+Table~\ref{tab:efficiency} summarizes hardware performance on an NVIDIA RTX 3050 Laptop GPU ($6.0\text{ GB}$ VRAM). Full HyperAggNet achieves $1{,}224.2\text{ sequences/second}$ at $1.06\text{ GB}$ peak VRAM, scaling to $7{,}840.5\text{ seq/s}$ at $196.3\text{ MB}$ in compact 4-layer configurations.
+
+% =========================================================================
+% SECTION 4: DISCUSSION AND CONCLUSION
+% =========================================================================
 \section{Discussion and Conclusion}
 
 \subsection{Biophysical Findings and Structural Gating}
